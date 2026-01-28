@@ -1,97 +1,102 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: 'Introdução'
+description: 'Documentação da API Paybridge para integração de pagamentos PIX'
 ---
 
-## Setting up
+## Bem-vindo
 
-Get your documentation site up and running in minutes.
+A API Paybridge permite integrar pagamentos PIX em suas aplicações de forma simples e segura.
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
+## URL Base
 
-## Make it yours
+```
+https://api.paybridge.com.br/v1
+```
 
-Design a docs site that looks great and empowers your users.
+## Autenticação
 
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+Todas as requisições devem incluir o header `X-API-Key` com uma API Key válida.
+
+```bash
+curl -X POST https://api.paybridge.com.br/v1/payments \
+  -H "X-API-Key: pk_test_sua_api_key" \
+  -H "Content-Type: application/json"
+```
+
+### Tipos de API Key
+
+| Tipo | Prefixo | Descrição |
+|------|---------|-----------|
+| Teste | `pk_test_*` | Pagamentos em sandbox, sem transações reais |
+| Produção | `pk_live_*` | Pagamentos reais processados no PSP |
+
+## Rate Limiting
+
+As requisições são limitadas a **100 por minuto** por API Key.
+
+## Recursos Disponíveis
+
+<CardGroup cols={2}>
+  <Card title="Criar Pagamento" icon="qrcode" href="/api-reference/payments/create">
+    Crie cobranças PIX com QR Code
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Consultar Pagamento" icon="magnifying-glass" href="/api-reference/payments/get">
+    Consulte o status de um pagamento
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Webhooks" icon="bell" href="/api-reference/webhooks">
+    Receba notificações de eventos
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
-  </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## Fluxo de Integração
 
-Everything you need to create world-class documentation.
+```mermaid
+sequenceDiagram
+    participant App as Sua Aplicação
+    participant PB as Paybridge API
+    participant PSP as Provedor PIX
+    participant User as Usuário
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+    App->>PB: POST /payments
+    PB->>PSP: Cria cobrança
+    PSP-->>PB: QR Code PIX
+    PB-->>App: Payment + QR Code
+    App->>User: Exibe QR Code
+    User->>PSP: Paga via PIX
+    PSP->>PB: Webhook confirmação
+    PB->>App: Webhook payment_completed
+```
 
-## Need inspiration?
+## Exemplo Rápido
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+```bash
+curl -X POST https://api.paybridge.com.br/v1/payments \
+  -H "X-API-Key: pk_test_sua_api_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "amount": 10.00,
+    "description": "Pedido #123",
+    "externalId": "pedido-123",
+    "payer": {
+      "name": "João Silva",
+      "document": "12345678900",
+      "email": "joao@email.com"
+    }
+  }'
+```
+
+**Resposta:**
+
+```json
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "amount": 10.00,
+  "currency": "BRL",
+  "status": "pending",
+  "pixCopyPaste": "00020126580014br.gov.bcb.pix...",
+  "pixQrCodeBase64": "data:image/png;base64,...",
+  "expiresAt": "2026-01-28T15:30:00.000Z",
+  "createdAt": "2026-01-28T15:00:00.000Z",
+  "isTest": true
+}
+```
