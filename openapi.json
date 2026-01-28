@@ -1,0 +1,496 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Paybridge Public API",
+    "description": "API para integração de pagamentos PIX.\n\n## Autenticação\n\nTodas as requisições devem incluir um header `X-API-Key` com uma API Key válida.\n\n### Tipos de API Key\n- **Chaves de Teste** (`pk_test_*`): Usadas para pagamentos em sandbox/teste. Sem transações reais.\n- **Chaves de Produção** (`pk_live_*`): Usadas para pagamentos em produção. Transações reais.\n\n### Exemplo\n```\nX-API-Key: pk_test_abc123...\n```\n\n## Limite de Requisições\n\nRequisições à API são limitadas a 100 por minuto por API Key.\n\n## Webhooks\n\nConfigure webhooks no dashboard para receber atualizações de status dos pagamentos.",
+    "version": "1.0",
+    "contact": {}
+  },
+  "servers": [
+    {
+      "url": "https://api.paybridge.com.br"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Pagamentos",
+      "description": "Operações de pagamento PIX"
+    }
+  ],
+  "paths": {
+    "/v1/payments": {
+      "post": {
+        "description": "Cria um novo pagamento PIX. O pagamento será processado através do PSP configurado e um código PIX será gerado.\n\n**Autenticação:** Requer uma API Key válida no header `X-API-Key`.\n\n**Modo de Teste:** Se você usar uma API Key de teste (`pk_test_*`), o pagamento será processado em modo sandbox sem transações reais.\n\n**Modo de Produção:** Se você usar uma API Key de produção (`pk_live_*`), cobranças reais serão criadas no PSP.",
+        "operationId": "PublicPaymentsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePaymentInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Pagamento criado com sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatePaymentOutput"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados da requisição inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiBadRequestResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API Key inválida ou ausente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiUnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API Key não tem permissão para esta operação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiForbiddenResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiInternalErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "X-API-Key": []
+          }
+        ],
+        "summary": "Criar um pagamento PIX",
+        "tags": ["Pagamentos"]
+      }
+    },
+    "/v1/payments/{id}": {
+      "get": {
+        "description": "Recupera o status atual e detalhes de um pagamento.\n\n**Autenticação:** Requer uma API Key válida no header `X-API-Key`.\n\n**Nota:** Você só pode recuperar pagamentos criados com suas API Keys.",
+        "operationId": "PublicPaymentsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "ID do pagamento (UUID)",
+            "schema": {
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detalhes do pagamento recuperados com sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetPaymentOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API Key inválida ou ausente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiUnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pagamento não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiNotFoundResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiInternalErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "X-API-Key": []
+          }
+        ],
+        "summary": "Obter detalhes do pagamento",
+        "tags": ["Pagamentos"]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "X-API-Key": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "API Key para autenticação (pk_live_* ou pk_test_*)"
+      }
+    },
+    "schemas": {
+      "PayerDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "João Silva",
+            "description": "Nome do pagador"
+          },
+          "document": {
+            "type": "string",
+            "example": "12345678900",
+            "description": "CPF ou CNPJ do pagador"
+          },
+          "email": {
+            "type": "string",
+            "example": "joao@exemplo.com.br",
+            "description": "E-mail do pagador"
+          }
+        }
+      },
+      "CreatePaymentInput": {
+        "type": "object",
+        "properties": {
+          "credentialId": {
+            "type": "string",
+            "description": "ID da credencial a ser usada para este pagamento. Se não fornecido, a credencial padrão será usada."
+          },
+          "amount": {
+            "type": "number",
+            "example": 10,
+            "description": "Valor em BRL (ex: 10.00 para R$ 10,00)"
+          },
+          "description": {
+            "type": "string",
+            "example": "Pagamento do pedido #123",
+            "description": "Descrição do pagamento"
+          },
+          "externalId": {
+            "type": "string",
+            "example": "pedido-123",
+            "description": "ID de referência externa"
+          },
+          "payer": {
+            "$ref": "#/components/schemas/PayerDto"
+          },
+          "expirationMinutes": {
+            "type": "number",
+            "default": 30,
+            "description": "Tempo de expiração em minutos"
+          },
+          "metadata": {
+            "type": "object",
+            "example": {
+              "orderId": "123",
+              "source": "mobile"
+            },
+            "description": "Metadados customizados (objeto JSON)"
+          }
+        },
+        "required": ["amount"]
+      },
+      "CreatePaymentOutput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID único do pagamento"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Valor do pagamento"
+          },
+          "currency": {
+            "type": "string",
+            "description": "Moeda (BRL)"
+          },
+          "status": {
+            "type": "string",
+            "description": "Status do pagamento"
+          },
+          "provider": {
+            "type": "string",
+            "description": "Provedor de pagamento"
+          },
+          "pixCopyPaste": {
+            "type": "string",
+            "description": "Código PIX copia e cola"
+          },
+          "pixQrCodeBase64": {
+            "type": "string",
+            "description": "QR Code em Base64"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Data de expiração"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Data de criação"
+          },
+          "isTest": {
+            "type": "boolean",
+            "description": "Se é um pagamento de teste/sandbox"
+          },
+          "metadata": {
+            "type": "object",
+            "example": {
+              "orderId": "123",
+              "source": "mobile"
+            },
+            "description": "Metadados customizados"
+          }
+        },
+        "required": ["id", "amount", "currency", "status", "provider", "pixCopyPaste", "expiresAt", "createdAt"]
+      },
+      "GetPaymentOutput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID único do pagamento"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Valor do pagamento"
+          },
+          "currency": {
+            "type": "string",
+            "description": "Moeda (BRL)"
+          },
+          "description": {
+            "type": "string",
+            "description": "Descrição do pagamento"
+          },
+          "externalId": {
+            "type": "string",
+            "description": "ID de referência externa"
+          },
+          "status": {
+            "type": "string",
+            "description": "Status do pagamento"
+          },
+          "provider": {
+            "type": "string",
+            "description": "Provedor de pagamento"
+          },
+          "pixCopyPaste": {
+            "type": "string",
+            "description": "Código PIX copia e cola"
+          },
+          "pixQrCodeBase64": {
+            "type": "string",
+            "description": "QR Code em Base64"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Data de expiração"
+          },
+          "confirmedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Data de confirmação do pagamento"
+          },
+          "payerName": {
+            "type": "string",
+            "description": "Nome do pagador"
+          },
+          "payerDocument": {
+            "type": "string",
+            "description": "Documento do pagador"
+          },
+          "payerEmail": {
+            "type": "string",
+            "description": "E-mail do pagador"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Data de criação"
+          },
+          "isTest": {
+            "type": "boolean",
+            "description": "Se é um pagamento de teste/sandbox"
+          },
+          "metadata": {
+            "type": "object",
+            "example": {
+              "orderId": "123",
+              "source": "mobile"
+            },
+            "description": "Metadados customizados"
+          }
+        },
+        "required": ["id", "amount", "currency", "status", "provider", "createdAt"]
+      },
+      "PublicApiBadRequestResponse": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 400
+          },
+          "error": {
+            "type": "string",
+            "example": "BadRequest"
+          },
+          "message": {
+            "type": "string",
+            "example": "amount must be greater than or equal to 100"
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-01-21T22:00:00.000Z"
+          }
+        },
+        "required": ["statusCode", "error", "message", "timestamp"]
+      },
+      "PublicApiUnauthorizedResponse": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 401
+          },
+          "error": {
+            "type": "string",
+            "example": "Unauthorized"
+          },
+          "message": {
+            "type": "string",
+            "example": "Invalid or missing API Key"
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-01-21T22:00:00.000Z"
+          }
+        },
+        "required": ["statusCode", "error", "message", "timestamp"]
+      },
+      "PublicApiForbiddenResponse": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 403
+          },
+          "error": {
+            "type": "string",
+            "example": "Forbidden"
+          },
+          "message": {
+            "type": "string",
+            "example": "API Key does not have permission for this operation"
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-01-21T22:00:00.000Z"
+          }
+        },
+        "required": ["statusCode", "error", "message", "timestamp"]
+      },
+      "PublicApiNotFoundResponse": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 404
+          },
+          "error": {
+            "type": "string",
+            "example": "NotFound"
+          },
+          "message": {
+            "type": "string",
+            "example": "Payment with id 550e8400-e29b-41d4-a716-446655440000 not found"
+          },
+          "details": {
+            "type": "object",
+            "example": {
+              "resource": "Payment",
+              "id": "550e8400-e29b-41d4-a716-446655440000"
+            }
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-01-21T22:00:00.000Z"
+          }
+        },
+        "required": ["statusCode", "error", "message", "timestamp"]
+      },
+      "PublicApiInternalErrorResponse": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 500
+          },
+          "error": {
+            "type": "string",
+            "example": "InternalError"
+          },
+          "message": {
+            "type": "string",
+            "example": "An unexpected error occurred"
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-01-21T22:00:00.000Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "2771463d58840c8e116dc6dda1e1e5d0"
+          }
+        },
+        "required": ["statusCode", "error", "message", "timestamp"]
+      }
+    }
+  }
+}
