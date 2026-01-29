@@ -30,14 +30,14 @@
       "anchors": [
         {
           "anchor": "Dashboard",
-          "href": "https://paybridge.com.br",
+          "href": "https://paybridge.dev",
           "icon": "gauge"
         }
       ],
       "languages": [
         {
           "language": "pt-BR",
-          "href": "https://docs.paybridge.com.br",
+          "href": "https://docs.paybridge.dev",
           "default": true
         }
       ]
@@ -51,12 +51,12 @@
     "primary": {
       "type": "button",
       "label": "Dashboard",
-      "href": "https://paybridge.com.br"
+      "href": "https://paybridge.dev"
     }
   },
   "footer": {
     "socials": {
-      "github": "https://github.com/paybridge"
+      "github": "https://github.com/paybridge-dev"
     }
   }
 }

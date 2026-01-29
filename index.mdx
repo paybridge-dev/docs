@@ -10,7 +10,7 @@ A API Paybridge permite integrar pagamentos PIX em suas aplicações de forma si
 ## URL Base
 
 ```
-https://api.paybridge.com.br/v1
+https://api.paybridge.dev/v1
 ```
 
 ## Autenticação
@@ -18,7 +18,7 @@ https://api.paybridge.com.br/v1
 Todas as requisições devem incluir o header `X-API-Key` com uma API Key válida.
 
 ```bash
-curl -X POST https://api.paybridge.com.br/v1/payments \
+curl -X POST https://api.paybridge.dev/v1/payments \
   -H "X-API-Key: pk_test_sua_api_key" \
   -H "Content-Type: application/json"
 ```
@@ -70,7 +70,7 @@ sequenceDiagram
 ## Exemplo Rápido
 
 ```bash
-curl -X POST https://api.paybridge.com.br/v1/payments \
+curl -X POST https://api.paybridge.dev/v1/payments \
   -H "X-API-Key: pk_test_sua_api_key" \
   -H "Content-Type: application/json" \
   -d '{
