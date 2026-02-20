@@ -20,7 +20,7 @@
   "paths": {
     "/v1/payments": {
       "post": {
-        "description": "Cria um novo pagamento PIX. O pagamento será processado através do PSP configurado e um código PIX será gerado.\n\n**Autenticação:** Requer uma API Key válida no header `X-API-Key`.\n\n**Modo de Teste:** Se você usar uma API Key de teste (`pk_test_*`), o pagamento será processado em modo sandbox sem transações reais.\n\n**Modo de Produção:** Se você usar uma API Key de produção (`pk_live_*`), cobranças reais serão criadas no PSP.",
+        "description": "Cria um novo pagamento PIX. O pagamento será processado através do PSP configurado e um código PIX será gerado.\n\n**Autenticação:** Requer uma API Key válida no header `X-API-Key`.\n\n**Modo de Teste:** Se você usar uma API Key de teste (`pk_test_*`), o pagamento será processado em modo sandbox sem transações reais.\n\n**Modo de Produção:** Se você usar uma API Key de produção (`pk_live_*`), cobranças reais serão criadas no PSP.\n\n## Roteamento de Credenciais\n\nExistem 3 modos para selecionar a credencial usada no pagamento:\n\n1. **`credentialId` fornecido** → Usa a credencial especificada diretamente (ignora regras do rule set).\n2. **`ruleSetId` fornecido** → Usa o rule set para selecionar a credencial com base nas regras configuradas (faixa de preço → credencial padrão → fallbacks).\n3. **Nenhum fornecido** → Usa a credencial padrão da organização (modo legado).",
         "operationId": "PublicPaymentsController_create",
         "parameters": [],
         "requestBody": {
@@ -189,6 +189,11 @@
             "type": "string",
             "example": "joao@exemplo.com.br",
             "description": "E-mail do pagador"
+          },
+          "phone": {
+            "type": "string",
+            "example": "11999999999",
+            "description": "Telefone do pagador (obrigatório por alguns gateways como AbacatePay)"
           }
         }
       },
@@ -197,7 +202,12 @@
         "properties": {
           "credentialId": {
             "type": "string",
-            "description": "ID da credencial a ser usada para este pagamento. Se não fornecido, a credencial padrão será usada."
+            "description": "ID da credencial a ser usada para este pagamento. Se fornecido, ignora as regras do rule set. Se nem `credentialId` nem `ruleSetId` forem fornecidos, a credencial padrão será usada."
+          },
+          "ruleSetId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "ID do Rule Set para roteamento de credenciais. Quando fornecido, as regras do rule set serão usadas para selecionar a credencial primária e fallbacks. Se não fornecido, a credencial padrão será usada."
           },
           "amount": {
             "type": "number",
@@ -220,6 +230,7 @@
           "expirationMinutes": {
             "type": "number",
             "default": 30,
+            "minimum": 5,
             "description": "Tempo de expiração em minutos"
           },
           "metadata": {
@@ -383,7 +394,7 @@
           },
           "message": {
             "type": "string",
-            "example": "amount must be greater than or equal to 100"
+            "example": "amount must be greater than or equal to 1"
           },
           "timestamp": {
             "type": "string",
